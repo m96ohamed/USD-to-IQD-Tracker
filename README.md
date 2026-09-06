@@ -234,6 +234,39 @@ extractor now falls through to the following line when the labelled one carries
 no usable number — provided that line isn't itself excluded, so the official
 rate can't sneak in that way either.
 
+### Buy/sell boards posted as Telegram text
+
+@Kukh_alomlat is an exchange shop, not a rate channel: it posts its whole
+board — USD, EUR, TRY, GBP, JOD, AED, SAR, CAD, AUD — with بيع and شراء for
+each. Two things broke the general labelled-line reader:
+
+1. **It took the first number on the line**, which is البيع (the sell price).
+   That is the volatile side: across three consecutive posts البيع moved
+   155,000 → 155,250 → 154,750 while الشراء stayed at 154,500 throughout.
+2. **A layout variant defeated it entirely.** Some posts put البيع and الشراء
+   on one line; others put the 🇺🇸 header, then a BLANK line, then each on its
+   own line. The blank line broke the "numbers are on the next line" fallback
+   and the post yielded nothing at all.
+
+There was also a live trap: `دولار كندي ... الشراء 100 كندي = 67$` contains a
+dollar word and numbers, so it was a candidate for the USD rate. All the other
+currencies a board lists are now in `NOT_A_RATE_WORDS`.
+
+`extractBuySellRate(text, side)` handles this properly: it finds the USD
+header, scans the block until the next currency marker, reads البيع and الشراء
+whether they share a line or not, skips blank lines, and returns `mid`, `buy`
+or `sell`. The channel is configured `format: 'buySell', side: 'mid'`, matching
+how the exchange-board sources (khaki, tekan) already report.
+
+| post | البيع | الشراء | mid used |
+|---|---|---|---|
+| one-line | 155,000 | 154,500 | 1547.5 |
+| one-line | 155,250 | 154,500 | 1548.75 |
+| stacked + blank line | 154,750 | 154,500 | 1546.25 |
+
+With this, all four Baghdad sources sit within 0.2% of the median and none is
+excluded as an outlier.
+
 ### Channels that also post news
 
 @nrxidolar and @PMCgroup post general news alongside rates, and news is full of
