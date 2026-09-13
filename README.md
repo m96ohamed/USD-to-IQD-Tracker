@@ -267,6 +267,28 @@ how the exchange-board sources (khaki, tekan) already report.
 With this, all four Baghdad sources sit within 0.2% of the median and none is
 excluded as an outlier.
 
+### Dates are never rates
+
+@azura_gold opens every post with `ئەمڕۆ 12 - 09 - 2026`. When the dollar
+label lands on its own line, the "numbers are on the next line" fallback (added
+for bourse-style posts) read that date and published **2026** as the rate —
+which surfaced as a 202,600 exchange rate.
+
+It passed every existing guard because 2026 is a perfectly plausible per-dollar
+figure: it is not gold, not a scale word, not the official rate, and it is
+inside the sane range. Nothing about the NUMBER is wrong; only its context is.
+
+Both extraction routes could reach it, so both are guarded:
+
+- `extractLabeledRate()` skips a date-shaped line, and refuses to fall through
+  to one.
+- `extractCityRates()` strips date patterns out of the adjacency window before
+  looking for a number — a city name next to a date would otherwise publish the
+  year as that city's rate.
+
+`looksLikeDateLine()` matches both `12-09-2026` and `2026-09-12`, with `-`,
+`/` or `.` separators.
+
 ### Channels that also post news
 
 @nrxidolar and @PMCgroup post general news alongside rates, and news is full of
